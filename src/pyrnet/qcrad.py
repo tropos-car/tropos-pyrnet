@@ -13,13 +13,6 @@ import pyrnet.data
 import pyrnet.utils
 
 
-# logging setup
-logging.basicConfig(
-    filename='pyrnet.log',
-    encoding='utf-8',
-    level=logging.DEBUG,
-    format='%(asctime)s %(name)s %(levelname)s:%(message)s'
-)
 logger = logging.getLogger(__name__)
 
 # %% ../../nbs/pyrnet/qcrad.ipynb 4

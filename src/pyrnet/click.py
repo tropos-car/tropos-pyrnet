@@ -10,25 +10,23 @@ from collections.abc import Iterable
 from toolz import merge_with, assoc_in
 import parse
 
-from . import pyrnet
+from . import log_to_file, pyrnet
 from . import data as pyrdata
 from . import utils as pyrutils
 from . import reports as pyrreports
 
-
-# logging setup
-logging.basicConfig(
-    filename='pyrnet.log',
-    encoding='utf-8',
-    level=logging.DEBUG,
-    format='%(asctime)s %(name)s %(levelname)s:%(message)s'
-)
 logger = logging.getLogger(__name__)
 
 @click.version_option()
 @click.group("pyrnet")
-def cli():
-    pass
+@click.option("--log-file", type=click.Path(dir_okay=False, writable=True),
+              default="pyrnet.log", show_default=True, help="Path to the PyrNet log file.")
+@click.pass_context
+def cli(ctx, log_file):
+    try:
+        ctx.with_resource(log_to_file(log_file))
+    except OSError as exc:
+        raise click.FileError(log_file, hint=exc.strerror) from exc
 
 @click.group("process")
 def process():
@@ -74,14 +72,14 @@ def process_l1a(input_files,
         for fn in files:
             filepath = os.path.abspath(fn)
             filename = os.path.basename(filepath)
-            logging.info(f"start raw->l1a: {filename}")
+            logger.info(f"start raw->l1a: {filename}")
 
             m = parse.match(filename)
             try:
                 stationid = int(m.group('ID'))
             except:
                 raise ValueError(f"Could not find station id in filename {filename} using regex {config['filename_parser']}.")
-            logging.info(f"found station number {stationid}")
+            logger.info(f"found station number {stationid}")
 
             ds = pyrdata.to_l1a(
                 fname=fn,
@@ -92,7 +90,7 @@ def process_l1a(input_files,
                 global_attrs=cfg['global_attrs']
             )
             if ds is None:
-                logging.warning(f"Skip {filename}.")
+                logger.warning(f"Skip {filename}.")
                 continue
 
             outfile = os.path.join(
@@ -101,7 +99,7 @@ def process_l1a(input_files,
             )
 
             pyrdata.to_netcdf(ds, outfile, timevar="gpstime")
-            logging.info(f"l1a saved to {outfile}")
+            logger.info(f"l1a saved to {outfile}")
 
 
 @click.command("l1b")
@@ -122,7 +120,7 @@ def process_l1b(input_files: list[str],
         for fn in files:
             filepath = os.path.abspath(fn)
             filename = os.path.basename(filepath)
-            logging.info(f"start l1a->l1b: {filename}")
+            logger.info(f"start l1a->l1b: {filename}")
 
             ds = pyrdata.to_l1b(
                 filepath,
@@ -137,7 +135,7 @@ def process_l1b(input_files: list[str],
             udays = np.unique(ds.time.values.astype("datetime64[D]"))
             for day in udays:
                 day = pd.to_datetime(day)
-                logging.info(f"process day {day:%Y-%m-%d}")
+                logger.info(f"process day {day:%Y-%m-%d}")
                 dsd = ds.sel(time=f"{day:%Y-%m-%d}")
 
                 outfile = os.path.join(
@@ -146,7 +144,7 @@ def process_l1b(input_files: list[str],
                 )
 
                 pyrdata.to_netcdf_l1b(dsd, fname=outfile, freq=cfg["l1bfreq"])
-                logging.info(f"l1b saved to {outfile}")
+                logger.info(f"l1b saved to {outfile}")
 
 @click.command("l1b_network")
 @click.argument("input_files", nargs=-1)
@@ -174,7 +172,7 @@ def process_l1b_network(input_files: list[str],
         for fn in files:
             filepath = os.path.abspath(fn)
             filename = os.path.basename(filepath)
-            logging.info(f"start l1a->l1b: {filename}")
+            logger.info(f"start l1a->l1b: {filename}")
 
             ds = pyrdata.to_l1b(
                 filepath,
@@ -188,7 +186,7 @@ def process_l1b_network(input_files: list[str],
             udays = np.unique(ds.time.values.astype("datetime64[D]"))
             for day in udays:
                 day = pd.to_datetime(day)
-                logging.info(f"process day {day:%Y-%m-%d}")
+                logger.info(f"process day {day:%Y-%m-%d}")
                 dsd = ds.sel(time=f"{day:%Y-%m-%d}")
 
                 outfile = os.path.join(
@@ -207,7 +205,7 @@ def process_l1b_network(input_files: list[str],
 
 
                 pyrdata.to_netcdf_l1b(dsd, fname=outfile, freq=cfg["l1bfreq"])
-                logging.info(f"l1b_network saved to {outfile}")
+                logger.info(f"l1b_network saved to {outfile}")
 
 
 cli.add_command(process)
