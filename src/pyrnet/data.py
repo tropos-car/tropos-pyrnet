@@ -27,13 +27,6 @@ import pyrnet.logger
 import pyrnet.reports
 import pyrnet.qcrad
 
-# logging setup
-logging.basicConfig(
-    filename='pyrnet.log',
-    encoding='utf-8',
-    level=logging.DEBUG,
-    format='%(asctime)s %(name)s %(levelname)s:%(message)s'
-)
 logger = logging.getLogger(__name__)
 
 # %% ../../nbs/pyrnet/data.ipynb #9910e36f

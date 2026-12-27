@@ -21,7 +21,7 @@ dependencies = [
     "pyproj",
     "pip",
     "jstyleson",
-    "Click",
+    "Click>=8.0",
     "toolz",
     "addict",
     "openpyxl",
